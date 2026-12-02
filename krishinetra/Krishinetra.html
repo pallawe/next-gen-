@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KrishiNetra</title>
+<style>
+:root{--navy:#0B2A5B;--green:#2E7D32;--leaf:#E8F5E9;--bg:#EAF1FB;--card:#fff;--ink:#14213D;--mute:#5B6B88;--red:#D32F2F;--yel:#F9A825;--grn:#2E9E4F;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0E1A33;--card:#16254A;--ink:#EAF1FB;--mute:#9DB0D3;--leaf:#1B3A2A}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Kannada","Noto Sans Devanagari",sans-serif;display:flex;justify-content:center;padding-top:env(safe-area-inset-top,0px)}
+#app{width:100%;max-width:430px;height:100%;display:flex;flex-direction:column;position:relative;background:var(--bg)}
+header{background:linear-gradient(135deg,var(--navy),#1B4F9C);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:10px}
+header b{font-size:20px;letter-spacing:.3px}header small{opacity:.8;display:block;font-size:11px}
+.logo{width:38px;height:38px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:22px}
+main{flex:1;overflow:auto;padding:16px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(11,42,91,.10)}
+h2{font-size:22px;margin-bottom:6px}p{color:var(--mute);line-height:1.5;font-size:14px}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:700;cursor:pointer;margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:center}
+.pri{background:var(--green);color:#fff;box-shadow:0 6px 16px rgba(46,125,50,.35)}
+.sec{background:var(--card);color:var(--navy);border:2px solid var(--navy)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sec{color:#EAF1FB;border-color:#9DB0D3}}
+.big{padding:30px 16px;font-size:22px;border-radius:24px}
+.lang{display:block;width:100%;text-align:left;border:2px solid transparent;background:var(--card);border-radius:18px;padding:18px;margin-bottom:12px;font-size:26px;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(11,42,91,.10)}
+.lang:active,.lang:hover{border-color:var(--green)}.lang small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+nav{display:flex;background:var(--card);border-top:1px solid rgba(120,140,180,.25);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;padding:10px 4px;font-size:11px;color:var(--mute);cursor:pointer}
+nav button span{display:block;font-size:22px}nav button.on{color:var(--green);font-weight:700}
+.pre{height:220px;border-radius:18px;background:var(--leaf);display:grid;place-items:center;overflow:hidden;font-size:60px;border:2px dashed var(--green)}
+.pre img{width:100%;height:100%;object-fit:cover}
+.verdict{border-radius:22px;padding:22px;color:#fff;text-align:center}
+.verdict .dot{font-size:46px}.verdict h2{color:#fff;margin:6px 0}.verdict p{color:#fff;opacity:.95}
+.R{background:var(--red)}.Y{background:var(--yel);color:#222}.Y h2,.Y p{color:#222!important}.G{background:var(--grn)}.N{background:#607D8B}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.35);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:#fff}
+.alert{background:#FFF3E0;border-left:6px solid #F57C00;color:#4E342E;padding:12px;border-radius:12px;font-size:14px;margin-bottom:12px}
+.pill{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;background:var(--leaf);color:var(--green);font-weight:700}
+.map{width:100%;border-radius:18px;background:#DCEBD5;display:block}
+ul{padding-left:20px;color:var(--ink);line-height:1.7;font-size:15px}
+.row{display:flex;gap:8px}.row .btn{margin-top:10px}
+.off{background:#FFEBEE;color:#B71C1C;font-size:12px;padding:3px 10px;border-radius:20px;margin-left:auto}.on-l{background:#E8F5E9;color:#1B5E20}
+</style></head>
+<body><div id="app">
+<header><div class="logo">🌿</div><div><b>KrishiNetra</b><small id="tag"></small></div><span id="net" class="off on-l"></span></header>
+<main id="main"></main>
+<nav id="nav" hidden></nav>
+</div>
+<!-- AI libraries (local copies, so scanning works offline) -->
+<script src="lib/tf.min.js"></script>
+<script src="lib/teachablemachine-image.min.js"></script>
+<script>
+/* ---------- 1. TEXT IN 3 LANGUAGES (the only place text lives) ---------- */
+const T={
+en:{tag:"Scan the leaf. Save the crop.",pick:"Choose your language",home:"Check your crop",homeP:"Take a photo of a tomato or corn leaf. We tell you the disease and what to do.",scan:"SCAN LEAF",map:"Outbreak Map",lang:"Language",nav:["Home","Scan","Map"],take:"Take Photo",upl:"Upload Photo",leaf:"Leaf photo here",analyse:"Analysing on your phone…",conf:"Confidence",todo:"What to do",play:"Play Audio",report:"Report Case",reported:"Saved. Will sync when online.",officer:"Not sure (below 80%). Sent to agri officer for review.",online:"Online",offline:"Offline",alert:"Alert: 3 verified reports of one disease within 2 km",sample:"SAMPLE DATA",nearby:"Nearby verified reports",you:"You",back:"Scan another leaf",queue:"Reports waiting to sync",
+c:{curl:["Leaf curl","Cannot be cured. Isolate the plant to save the field.",["Remove and burn affected plants","Do not touch healthy plants after","Control whiteflies with yellow sticky traps","Ask your agri officer before spraying"]],blight:["Early blight","Needs medication. Follow exact steps.",["Remove lower spotted leaves","Spray recommended fungicide as per ICAR/UAS advice","Avoid watering from above","Repeat only if spots spread"]],healthy:["Healthy leaf","Affected very little. Watch closely. No chemicals.",["Do NOT spray pesticide","Check leaves again in 3 days","Keep field clean"]],none:["Not a leaf","Please take a clear photo of a tomato or corn leaf.",["Hold the phone close","Use daylight","Keep one leaf in the frame"]]}},
+hi:{tag:"पत्ता स्कैन करें। फसल बचाएँ।",pick:"अपनी भाषा चुनें",home:"अपनी फसल जाँचें",homeP:"टमाटर या मक्का के पत्ते की फोटो लें। हम बीमारी और उपाय बताएँगे।",scan:"पत्ता स्कैन करें",map:"प्रकोप नक्शा",lang:"भाषा",nav:["होम","स्कैन","नक्शा"],take:"फोटो लें",upl:"फोटो अपलोड करें",leaf:"पत्ते की फोटो यहाँ",analyse:"आपके फोन पर जाँच हो रही है…",conf:"भरोसा",todo:"क्या करें",play:"आवाज़ सुनें",report:"केस रिपोर्ट करें",reported:"सहेजा गया। नेटवर्क मिलने पर भेजा जाएगा।",officer:"पक्का नहीं (80% से कम)। कृषि अधिकारी को भेजा गया।",online:"ऑनलाइन",offline:"ऑफलाइन",alert:"चेतावनी: 2 किमी में एक बीमारी की 3 पुष्ट रिपोर्ट",sample:"नमूना डेटा",nearby:"पास की पुष्ट रिपोर्ट",you:"आप",back:"दूसरा पत्ता स्कैन करें",queue:"भेजने के लिए प्रतीक्षा में रिपोर्ट",
+c:{curl:["पत्ता मुड़ना (लीफ कर्ल)","इलाज संभव नहीं। खेत बचाने के लिए पौधे को अलग करें।",["प्रभावित पौधे हटाकर जला दें","इसके बाद स्वस्थ पौधे न छुएँ","सफेद मक्खी के लिए पीले चिपचिपे जाल लगाएँ","छिड़काव से पहले कृषि अधिकारी से पूछें"]],blight:["अगेती झुलसा (अर्ली ब्लाइट)","दवा चाहिए। सही कदम अपनाएँ।",["नीचे के धब्बे वाले पत्ते हटाएँ","ICAR/UAS सलाह के अनुसार फफूँदनाशक छिड़कें","ऊपर से पानी न दें","धब्बे बढ़ें तभी दोहराएँ"]],healthy:["स्वस्थ पत्ता","बहुत कम असर। नज़र रखें। रसायन नहीं।",["कीटनाशक का छिड़काव न करें","3 दिन बाद फिर जाँचें","खेत साफ रखें"]],none:["यह पत्ता नहीं है","कृपया टमाटर या मक्का के पत्ते की साफ फोटो लें।",["फोन पास रखें","दिन की रोशनी में लें","फ्रेम में एक पत्ता रखें"]]}},
+kn:{tag:"ಎಲೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ. ಬೆಳೆ ಉಳಿಸಿ.",pick:"ನಿಮ್ಮ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",home:"ನಿಮ್ಮ ಬೆಳೆ ಪರೀಕ್ಷಿಸಿ",homeP:"ಟೊಮೆಟೊ ಅಥವಾ ಮೆಕ್ಕೆಜೋಳದ ಎಲೆಯ ಫೋಟೋ ತೆಗೆಯಿರಿ. ರೋಗ ಮತ್ತು ಪರಿಹಾರ ಹೇಳುತ್ತೇವೆ.",scan:"ಎಲೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",map:"ರೋಗ ಹರಡುವ ನಕ್ಷೆ",lang:"ಭಾಷೆ",nav:["ಮುಖಪುಟ","ಸ್ಕ್ಯಾನ್","ನಕ್ಷೆ"],take:"ಫೋಟೋ ತೆಗೆಯಿರಿ",upl:"ಫೋಟೋ ಅಪ್‌ಲೋಡ್",leaf:"ಎಲೆಯ ಫೋಟೋ ಇಲ್ಲಿ",analyse:"ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಪರಿಶೀಲನೆ…",conf:"ವಿಶ್ವಾಸ",todo:"ಏನು ಮಾಡಬೇಕು",play:"ಧ್ವನಿ ಕೇಳಿ",report:"ಪ್ರಕರಣ ವರದಿ",reported:"ಉಳಿಸಲಾಗಿದೆ. ನೆಟ್‌ವರ್ಕ್ ಬಂದಾಗ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.",officer:"ಖಚಿತವಿಲ್ಲ (80% ಕ್ಕಿಂತ ಕಡಿಮೆ). ಕೃಷಿ ಅಧಿಕಾರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.",online:"ಆನ್‌ಲೈನ್",offline:"ಆಫ್‌ಲೈನ್",alert:"ಎಚ್ಚರಿಕೆ: 2 ಕಿ.ಮೀ ಒಳಗೆ ಒಂದೇ ರೋಗದ 3 ಖಚಿತ ವರದಿಗಳು",sample:"ಮಾದರಿ ಡೇಟಾ",nearby:"ಹತ್ತಿರದ ಖಚಿತ ವರದಿಗಳು",you:"ನೀವು",back:"ಇನ್ನೊಂದು ಎಲೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",queue:"ಕಳುಹಿಸಲು ಕಾಯುತ್ತಿರುವ ವರದಿಗಳು",
+c:{curl:["ಎಲೆ ಸುರುಳಿ ರೋಗ","ಗುಣಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಹೊಲ ಉಳಿಸಲು ಗಿಡವನ್ನು ಪ್ರತ್ಯೇಕಿಸಿ.",["ಬಾಧಿತ ಗಿಡಗಳನ್ನು ತೆಗೆದು ಸುಡಿ","ನಂತರ ಆರೋಗ್ಯಕರ ಗಿಡ ಮುಟ್ಟಬೇಡಿ","ಬಿಳಿ ನೊಣಕ್ಕೆ ಹಳದಿ ಅಂಟು ಬಲೆ ಹಾಕಿ","ಸಿಂಪಡಿಸುವ ಮೊದಲು ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಕೇಳಿ"]],blight:["ಆರಂಭಿಕ ಅಂಗಮಾರಿ","ಔಷಧಿ ಬೇಕು. ಸರಿಯಾದ ಹಂತಗಳನ್ನು ಅನುಸರಿಸಿ.",["ಕೆಳಗಿನ ಚುಕ್ಕೆ ಎಲೆಗಳನ್ನು ತೆಗೆಯಿರಿ","ICAR/UAS ಸಲಹೆಯಂತೆ ಶಿಲೀಂಧ್ರನಾಶಕ ಸಿಂಪಡಿಸಿ","ಮೇಲಿನಿಂದ ನೀರು ಹಾಕಬೇಡಿ","ಚುಕ್ಕೆ ಹರಡಿದರೆ ಮಾತ್ರ ಪುನರಾವರ್ತಿಸಿ"]],healthy:["ಆರೋಗ್ಯಕರ ಎಲೆ","ಬಹಳ ಕಡಿಮೆ ಪರಿಣಾಮ. ಗಮನವಿಡಿ. ರಾಸಾಯನಿಕ ಬೇಡ.",["ಕೀಟನಾಶಕ ಸಿಂಪಡಿಸಬೇಡಿ","3 ದಿನದ ನಂತರ ಮತ್ತೆ ನೋಡಿ","ಹೊಲ ಸ್ವಚ್ಛವಾಗಿಡಿ"]],none:["ಇದು ಎಲೆ ಅಲ್ಲ","ದಯವಿಟ್ಟು ಟೊಮೆಟೊ ಅಥವಾ ಮೆಕ್ಕೆಜೋಳದ ಎಲೆಯ ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆಯಿರಿ.",["ಫೋನ್ ಹತ್ತಿರ ಹಿಡಿಯಿರಿ","ಹಗಲು ಬೆಳಕಿನಲ್ಲಿ ತೆಗೆಯಿರಿ","ಒಂದು ಎಲೆ ಮಾತ್ರ ಇರಲಿ"]]}}
+};
+/* ---- Corn classes (added with the corn model) ---- */
+Object.assign(T.en.c,{
+ corn_healthy:["Healthy corn leaf","No disease seen. Watch closely. No chemicals.",["Do NOT spray pesticide","Check leaves again in 3 days","Look inside the whorl for armyworm damage"]],
+ corn_gls:["Grey leaf spot","Needs attention. Act early to protect the crop.",["Remove and destroy badly spotted lower leaves","Avoid dense planting so air can move","Rotate crop and clear old corn residue after harvest","If spots keep spreading, ask your agri officer about a fungicide"]],
+ corn_rust:["Common rust","Spreads fast in cool, humid weather. Watch closely.",["Look for small brown-red bumps on both sides of the leaf","Grow resistant hybrids next season","If many leaves are affected, ask your agri officer about a fungicide","Do not spray without local advice"]],
+ corn_nlb:["Northern leaf blight","Needs medication if it spreads. Follow exact steps.",["Remove infected lower leaves in small plots","Rotate crop and clear old corn residue after harvest","Grow resistant hybrids next season","Spray fungicide only as per ICAR/UAS advice"]]});
+Object.assign(T.hi.c,{
+ corn_healthy:["स्वस्थ मक्का पत्ता","कोई बीमारी नहीं दिखी। नज़र रखें। रसायन नहीं।",["कीटनाशक का छिड़काव न करें","3 दिन बाद फिर जाँचें","पौधे के गुच्छे के अंदर इल्ली का नुकसान देखें"]],
+ corn_gls:["धूसर पत्ती धब्बा (ग्रे लीफ स्पॉट)","ध्यान दें। फसल बचाने के लिए जल्दी कदम उठाएँ।",["ज़्यादा धब्बे वाले नीचे के पत्ते हटाकर नष्ट करें","पौधे घने न लगाएँ ताकि हवा चले","कटाई के बाद फसल बदलें और पुराने ठूँठ साफ करें","धब्बे बढ़ते रहें तो कृषि अधिकारी से फफूँदनाशक पूछें"]],
+ corn_rust:["सामान्य रस्ट (गेरुआ)","ठंडे, नम मौसम में तेज़ी से फैलता है। नज़र रखें।",["पत्ते के दोनों ओर छोटे भूरे-लाल उभार देखें","अगले मौसम में रोग-रोधी किस्म लगाएँ","बहुत पत्ते प्रभावित हों तो कृषि अधिकारी से फफूँदनाशक पूछें","स्थानीय सलाह के बिना छिड़काव न करें"]],
+ corn_nlb:["उत्तरी पत्ती झुलसा","फैले तो दवा चाहिए। सही कदम अपनाएँ।",["छोटे खेत में संक्रमित नीचे के पत्ते हटाएँ","फसल बदलें और कटाई के बाद पुराने ठूँठ साफ करें","अगले मौसम में रोग-रोधी किस्म लगाएँ","ICAR/UAS सलाह के अनुसार ही फफूँदनाशक छिड़कें"]]});
+Object.assign(T.kn.c,{
+ corn_healthy:["ಆರೋಗ್ಯಕರ ಮೆಕ್ಕೆಜೋಳ ಎಲೆ","ರೋಗ ಕಂಡುಬಂದಿಲ್ಲ. ಗಮನವಿಡಿ. ರಾಸಾಯನಿಕ ಬೇಡ.",["ಕೀಟನಾಶಕ ಸಿಂಪಡಿಸಬೇಡಿ","3 ದಿನದ ನಂತರ ಮತ್ತೆ ನೋಡಿ","ಗಿಡದ ಸುರುಳಿಯೊಳಗೆ ಹುಳುವಿನ ಹಾನಿ ಇದೆಯೇ ನೋಡಿ"]],
+ corn_gls:["ಬೂದು ಎಲೆ ಚುಕ್ಕೆ ರೋಗ","ಗಮನ ಕೊಡಿ. ಬೆಳೆ ಉಳಿಸಲು ಬೇಗ ಕ್ರಮ ತೆಗೆದುಕೊಳ್ಳಿ.",["ಹೆಚ್ಚು ಚುಕ್ಕೆ ಇರುವ ಕೆಳಗಿನ ಎಲೆಗಳನ್ನು ತೆಗೆದು ನಾಶಪಡಿಸಿ","ಗಾಳಿ ಆಡಲು ಗಿಡಗಳನ್ನು ಹತ್ತಿರ ನೆಡಬೇಡಿ","ಕೊಯ್ಲಿನ ನಂತರ ಬೆಳೆ ಬದಲಿಸಿ, ಹಳೆಯ ಕಾಂಡ ಸ್ವಚ್ಛಗೊಳಿಸಿ","ಚುಕ್ಕೆ ಹರಡುತ್ತಿದ್ದರೆ ಕೃಷಿ ಅಧಿಕಾರಿಯಿಂದ ಶಿಲೀಂಧ್ರನಾಶಕ ಕೇಳಿ"]],
+ corn_rust:["ಸಾಮಾನ್ಯ ತುಕ್ಕು ರೋಗ","ತಂಪು, ತೇವದ ಹವೆಯಲ್ಲಿ ಬೇಗ ಹರಡುತ್ತದೆ. ಗಮನವಿಡಿ.",["ಎಲೆಯ ಎರಡೂ ಬದಿ ಸಣ್ಣ ಕಂದು-ಕೆಂಪು ಗುಳ್ಳೆಗಳನ್ನು ನೋಡಿ","ಮುಂದಿನ ಹಂಗಾಮಿನಲ್ಲಿ ರೋಗ ನಿರೋಧಕ ತಳಿ ಬಳಸಿ","ಹೆಚ್ಚು ಎಲೆಗಳು ಬಾಧಿತವಾದರೆ ಕೃಷಿ ಅಧಿಕಾರಿಯಿಂದ ಶಿಲೀಂಧ್ರನಾಶಕ ಕೇಳಿ","ಸ್ಥಳೀಯ ಸಲಹೆ ಇಲ್ಲದೆ ಸಿಂಪಡಿಸಬೇಡಿ"]],
+ corn_nlb:["ಉತ್ತರ ಎಲೆ ಅಂಗಮಾರಿ","ಹರಡಿದರೆ ಔಷಧಿ ಬೇಕು. ಸರಿಯಾದ ಹಂತಗಳನ್ನು ಅನುಸರಿಸಿ.",["ಸಣ್ಣ ಹೊಲದಲ್ಲಿ ಬಾಧಿತ ಕೆಳಗಿನ ಎಲೆಗಳನ್ನು ತೆಗೆಯಿರಿ","ಬೆಳೆ ಬದಲಿಸಿ, ಕೊಯ್ಲಿನ ನಂತರ ಹಳೆಯ ಕಾಂಡ ಸ್ವಚ್ಛಗೊಳಿಸಿ","ಮುಂದಿನ ಹಂಗಾಮಿನಲ್ಲಿ ರೋಗ ನಿರೋಧಕ ತಳಿ ಬಳಸಿ","ICAR/UAS ಸಲಹೆಯಂತೆ ಮಾತ್ರ ಶಿಲೀಂಧ್ರನಾಶಕ ಸಿಂಪಡಿಸಿ"]]});
+const CROPN={tomato:{en:"Tomato",hi:"टमाटर",kn:"ಟೊಮೆಟೊ"},corn:{en:"Corn",hi:"मक्का",kn:"ಮೆಕ್ಕೆಜೋಳ"}};
+const ERR={en:"Could not scan this photo. Please try again.",hi:"इस फोटो की जाँच नहीं हो सकी। कृपया फिर कोशिश करें।",kn:"ಈ ಫೋಟೋ ಪರಿಶೀಲಿಸಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."};
+const VOICE={en:"en-IN",hi:"hi-IN",kn:"kn-IN"};
+const LEVEL={curl:["R","🔴"],blight:["Y","🟡"],healthy:["G","🟢"],none:["N","⚪"],corn_healthy:["G","🟢"],corn_gls:["Y","🟡"],corn_rust:["Y","🟡"],corn_nlb:["Y","🟡"]};
+const SAFE=(f,d)=>{try{return f()}catch(e){return d}};
+let L=SAFE(()=>localStorage.getItem("kn_lang"),null),tab="home",img=null,res=null,reported=false;
+const t=()=>T[L];
+/* ---------- 2. AI: Teachable Machine models (run on the phone, work offline) ---------- */
+/* map = model label (lower-case, trimmed) -> key used by the rest of the app */
+const MODELS={
+  tomato:{dir:"models/tomato/",map:{"tomato leaf curl":"curl","tomato leaf blight":"blight","tomato healthy":"healthy","not_leaf":"none"}},
+  corn:{dir:"models/corn/",map:{"corn healthy":"corn_healthy","corn grey leaf spot":"corn_gls","corn common rust":"corn_rust","corn northen leaf blight":"corn_nlb","not a leaf":"none"}}
+};
+let crop=SAFE(()=>localStorage.getItem("kn_crop"),null);if(!MODELS[crop])crop="tomato";
+const loaded={};
+function loadModel(c){
+  if(!loaded[c])loaded[c]=tmImage.load(MODELS[c].dir+"model.json",MODELS[c].dir+"metadata.json").catch(e=>{delete loaded[c];throw e});
+  return loaded[c];
+}
+async function predict(imgEl){
+  await (imgEl.decode?imgEl.decode():new Promise((ok,no)=>{imgEl.onload=ok;imgEl.onerror=no}));  // wait until the photo is really loaded
+  const m=await loadModel(crop);
+  const p=await m.predict(imgEl);                                   // [{className, probability}, ...]
+  let best=p[0];for(const x of p)if(x.probability>best.probability)best=x;
+  const cls=MODELS[crop].map[best.className.trim().toLowerCase()];
+  if(!cls)throw new Error("Unknown model label: "+best.className);
+  return {cls,conf:Math.round(best.probability*100)};
+}
+function setCrop(c){crop=c;SAFE(()=>localStorage.setItem("kn_crop",c));draw()}
+/* ---------- 3. BACKEND SYNC (offline queue) ---------- */
+const API="http://localhost:8000";
+const q=()=>SAFE(()=>JSON.parse(localStorage.getItem("kn_q")||"[]"),[]);
+const saveQ=a=>SAFE(()=>localStorage.setItem("kn_q",JSON.stringify(a)));
+async function sync(){ if(!navigator.onLine)return; const a=q(),left=[];
+  for(const r of a){try{const x=await fetch(API+"/reports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r)});if(!x.ok)left.push(r)}catch(e){left.push(r)}}
+  saveQ(left);paintNet();}
+function paintNet(){const n=document.getElementById("net");if(!L)return;n.textContent=navigator.onLine?t().online:t().offline;n.className="off"+(navigator.onLine?" on-l":"")}
+addEventListener("online",()=>{sync();paintNet()});addEventListener("offline",paintNet);
+function speak(txt){SAFE(()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang=VOICE[L];speechSynthesis.speak(u)})}
+/* ---------- 4. SCREENS ---------- */
+const $=s=>document.getElementById(s);
+function go(x){tab=x;draw()}
+function draw(){
+  const m=$("main"),nav=$("nav");
+  if(!L){ $("tag").textContent="KrishiNetra"; nav.hidden=true;
+    m.innerHTML=`<h2 style="margin:10px 0 4px">Choose your language</h2><p style="margin-bottom:14px">भाषा चुनें · ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ</p>
+    <button class="lang" data-l="en">English<small>Continue in English</small></button>
+    <button class="lang" data-l="hi">हिन्दी<small>हिन्दी भाषा चुनें</small></button>
+    <button class="lang" data-l="kn">ಕನ್ನಡ<small>ಕನ್ನಡ ಭಾಷೆಯನ್ನು ಆರಿಸಿ</small></button>`;
+    m.querySelectorAll(".lang").forEach(b=>b.onclick=()=>{L=b.dataset.l;SAFE(()=>localStorage.setItem("kn_lang",L));window.KNWeather?.setLanguage(L);window.KrishiMitra?.setLanguage(L);draw()});return;}
+  $("tag").textContent=t().tag;paintNet();nav.hidden=false;
+  if(tab==="scan")loadModel(crop).catch(()=>{});
+  const navItems=[
+    ["home","🏠",t().nav[0]],
+    ["scan","📷",t().nav[1]],
+    ["map","🗺️",t().nav[2]],
+    ["pests","🐛",L==="kn"?"ಕೀಟ/ರೋಗ":L==="hi"?"कीट/रोग":"Pests & Diseases"]
+  ];
+  nav.innerHTML=navItems.map(n=>
+    `<button class="${tab===n[0]||(tab==="result"&&n[0]==="scan")||(n[0]==="pests"&&tab.startsWith("pd"))?"on":""}" data-t="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`
+  ).join("");
+  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+  if(["pests","pdCatalog","pdCrop","pdIssue"].includes(tab)){
+    m.innerHTML=window.PestDisease?PestDisease.render(tab):"";
+  }else{
+    m.innerHTML=({home,scan,result,map})[tab]();
+  }
+  m.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+  m.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{L=null;draw()});
+  const f=$("file");if(f)f.onchange=e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{img=r.result;draw()};r.readAsDataURL(file)};
+  const a=$("analyse");if(a)a.onclick=run;
+  const p=$("play");if(p)p.onclick=()=>{const c=t().c[res.cls];speak(c[0]+". "+c[1]+". "+c[2].join(". "))};
+  const rp=$("rep");if(rp)rp.onclick=report;
+  window.KNWeather?.setLanguage(L);          /* redraws the weather card on Home */
+  window.PestDisease?.bind(m,go);
+}
+function home(){return `<div id="weather-card"></div><div class="card"><span class="pill">${t().sample}</span><h2 style="margin-top:8px">${t().home}</h2><p>${t().homeP}</p>
+  <button class="btn pri big" data-go="scan">📷 ${t().scan}</button>
+  <button class="btn sec" data-go="pests">🐛 ${L==="kn"?"ಕೀಟ/ರೋಗ":L==="hi"?"कीट/रोग":"Pests & Diseases"}</button>
+  <button class="btn sec" onclick="window.KNPesticide?.open(L)">🧪 ${L==="kn"?"ಕೀಟನಾಶಕ ಮಾರ್ಗದರ್ಶಿ":L==="hi"?"कीटनाशक गाइड":"Pesticide guide"}</button>
+  <button class="btn sec" data-go="map">🗺️ ${t().map}</button>
+  <button class="btn sec" data-lang="1">🌐 ${t().lang}</button></div>
+  <div class="alert">⚠️ ${t().alert}</div>`+(q().length?`<p>${t().queue}: <b>${q().length}</b></p>`:"")}
+function scan(){return `<div class="row" style="margin-bottom:12px">${["tomato","corn"].map(c=>`<button class="btn ${crop===c?"pri":"sec"}" style="margin-top:0;padding:12px;font-size:15px" onclick="setCrop('${c}')">${c==="tomato"?"🍅":"🌽"} ${CROPN[c][L]}</button>`).join("")}</div><div class="pre">${img?`<img src="${img}" alt="">`:"🍃"}</div>
+  <p style="text-align:center;margin:8px">${img?"":t().leaf}</p>
+  <input id="file" type="file" accept="image/*" capture="environment" hidden>
+  <div class="row"><button class="btn sec" onclick="$('file').click()">📷 ${t().take}</button>
+  <button class="btn sec" onclick="$('file').removeAttribute('capture');$('file').click()">🖼️ ${t().upl}</button></div>
+  ${img?`<button id="analyse" class="btn pri big">🔍 ${t().scan}</button>`:""}`}
+async function run(){const b=$("analyse");b.textContent=t().analyse;b.disabled=true;
+  const el=new Image();el.src=img;
+  try{res=await predict(el)}catch(e){console.error("Scan failed:",e);b.disabled=false;b.textContent="🔍 "+t().scan;alert(ERR[L]);return}
+  reported=false;tab="result";draw()}
+function result(){const c=t().c[res.cls],[lv,em]=LEVEL[res.cls],low=res.conf<80;
+  return `<div class="verdict ${lv}"><div class="dot">${em}</div><h2>${c[0]}</h2><p>${c[1]}</p>
+  <p style="margin-top:8px">${t().conf}: <b>${res.conf}%</b></p><div class="bar"><i style="width:${res.conf}%"></i></div></div>
+  ${low?`<div class="alert" style="margin-top:12px">👨‍🌾 ${t().officer}</div>`:""}
+  <div class="card" style="margin-top:14px"><h2 style="font-size:18px">${t().todo}</h2><ul>${c[2].map(x=>`<li>${x}</li>`).join("")}</ul></div>
+  <button id="play" class="btn pri">🔊 ${t().play}</button>
+  ${["curl","blight","healthy"].includes(res.cls)&&window.KNOrganic?`<button id="kno-btn" class="btn sec" onclick="KNOrganic.open(res.cls,L)">🌿 ${KNOrganic.label(L)}</button>`:""}
+  ${reported?`<p style="text-align:center;margin-top:10px">✅ ${t().reported}</p>`:`<button id="rep" class="btn sec">📍 ${t().report}</button>`}
+  <button class="btn sec" data-go="scan" onclick="img=null">${t().back}</button>`}
+function report(){const rec={disease:res.cls,confidence:res.conf,lat:12.97+Math.random()*.02,lon:77.59+Math.random()*.02,ts:Date.now(),status:res.conf<80?"officer_review":"auto"};
+  const a=q();a.push(rec);saveQ(a);reported=true;sync();draw()}
+function map(){const pts=[[80,90,"R"],[110,120,"R"],[135,95,"R"],[240,60,"Y"],[60,190,"G"],[270,180,"Y"],[170,150,"you"]];
+  const col={R:"#D32F2F",Y:"#F9A825",G:"#2E9E4F",you:"#0B2A5B"};
+  return `<div class="card"><span class="pill">${t().sample}</span><h2 style="margin:8px 0">${t().map}</h2>
+  <svg class="map" viewBox="0 0 320 240"><defs><pattern id="g" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#B9D3B0" stroke-width="1"/></pattern></defs>
+  <rect width="320" height="240" fill="url(#g)"/><path d="M0 200C80 150 160 220 320 140" stroke="#8EC1E8" stroke-width="10" fill="none"/>
+  <circle cx="110" cy="102" r="52" fill="#D32F2F" opacity=".22"/><circle cx="110" cy="102" r="52" fill="none" stroke="#D32F2F" stroke-dasharray="5 4"/>
+  ${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]==="you"?9:7}" fill="${col[p[2]]}" stroke="#fff" stroke-width="2"/>`).join("")}
+  <text x="177" y="147" font-size="11" fill="#0B2A5B" font-weight="700">${t().you}</text></svg></div>
+  <div class="alert">⚠️ ${t().alert}</div>
+  <div class="card"><h2 style="font-size:17px">${t().nearby}</h2><ul><li>🔴 ${t().c.curl[0]} · 1.2 km</li><li>🔴 ${t().c.curl[0]} · 1.6 km</li><li>🔴 ${t().c.curl[0]} · 1.9 km</li><li>🟡 ${t().c.blight[0]} · 4.1 km</li></ul></div>`}
+draw();sync();
+</script>
+
+<!-- Extra modules. They load AFTER the app, so the app uses window.X?. guards above -->
+<script src="js/pests-disease.js"></script>
+<script src="weather.js"></script>
+<script src="organic.js"></script>
+<script src="pesticides.js"></script>
+<script src="chatbot.js"></script>
+<script>
+  /* modules are ready now: redraw once so weather card, organic button and pests page appear */
+  draw();
+  if (L) window.KrishiMitra?.setLanguage(L);
+</script>
+</body>
+</html>

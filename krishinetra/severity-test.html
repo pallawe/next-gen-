@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiNetra - Severity Test</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f8f2;
+      padding: 25px;
+      max-width: 650px;
+      margin: auto;
+    }
+
+    .container {
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+    }
+
+    img {
+      max-width: 100%;
+      max-height: 300px;
+      display: block;
+      margin: 18px auto;
+      border-radius: 10px;
+    }
+
+    button {
+      background: #247a42;
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+
+    #result {
+      margin-top: 20px;
+      padding: 15px;
+      background: #eef6ed;
+      border-radius: 10px;
+      display: none;
+    }
+
+    #status {
+      margin-top: 12px;
+      color: #555;
+    }
+  </style>
+
+  <script async src="./lib/opencv.js"></script>
+  <script defer src="./js/severityDatabase.js"></script>
+  <script defer src="./js/severity.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <h2>🌽 KrishiNetra Severity Test</h2>
+
+    <p>Upload a clear corn leaf image.</p>
+
+    <input
+      type="file"
+      id="leafUpload"
+      accept="image/*"
+    >
+
+    <img id="leafPreview" alt="Leaf preview" hidden>
+
+    <br>
+
+    <button id="analyzeButton">
+      Analyse Severity
+    </button>
+
+    <p id="status">Upload an image to begin.</p>
+
+    <div id="result">
+      <h3 id="disease"></h3>
+      <h2 id="severity"></h2>
+      <p id="percentage"></p>
+      <p id="advisory"></p>
+    </div>
+  </div>
+
+  <script>
+    const upload = document.getElementById("leafUpload");
+    const preview = document.getElementById("leafPreview");
+    const button = document.getElementById("analyzeButton");
+    const statusText = document.getElementById("status");
+    const resultBox = document.getElementById("result");
+
+    upload.addEventListener("change", () => {
+      const file = upload.files[0];
+
+      if (!file) return;
+
+      if (!file.type.startsWith("image/")) {
+        statusText.textContent = "Please select an image file.";
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+      resultBox.style.display = "none";
+      statusText.textContent = "Image uploaded.";
+    });
+
+    button.addEventListener("click", async () => {
+      if (!preview.src || preview.hidden) {
+        statusText.textContent = "Upload an image first.";
+        return;
+      }
+
+      if (!preview.complete || preview.naturalWidth === 0) {
+        statusText.textContent = "Wait for the image to load.";
+        return;
+      }
+
+      button.disabled = true;
+      statusText.textContent = "Analysing image...";
+
+      try {
+        const result =
+          await estimateCornRustSeverity(preview);
+
+        document.getElementById("disease").textContent =
+          result.disease;
+
+        document.getElementById("severity").textContent =
+          "Severity: " + result.severity;
+
+        document.getElementById("percentage").textContent =
+          "Estimated affected area: " +
+          result.affectedPercentage + "%";
+
+        document.getElementById("advisory").textContent =
+          result.advisory;
+
+        resultBox.style.display = "block";
+        statusText.textContent = "Analysis complete.";
+
+      } catch (error) {
+        console.error(error);
+        statusText.textContent =
+          "Error: " + error.message;
+
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
